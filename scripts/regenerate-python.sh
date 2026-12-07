@@ -73,8 +73,8 @@ done < "$scratch/layout"
 (("${#selected_outputs[@]}" > 0))
 "$cli" translate-batch \
     --package-prefix io.github.kotlinmania.httpcore2 \
-    --source-root "$source_root"
-    --external-root "h11:io.github.kotlinmania.h11=$root/../kmpy-h11/tmp/h11-0.16.0/h11"
+    --source-root "$source_root" \
+    --external-root "h11:io.github.kotlinmania.h11=$root/../kmpy-h11/tmp/h11-0.16.0/h11" \
     --external-root "truststore:io.github.kotlinmania.truststore=$root/../kmpy-truststore/tmp/truststore-0.10.5/src/truststore" \
     --output-root "$scratch" \
     --provenance-prefix "$provenance_prefix" \
