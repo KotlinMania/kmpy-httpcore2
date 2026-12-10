@@ -12,17 +12,13 @@ modules=(
     _async/connection.py
     _async/connection_pool.py
     _async/http11.py
-    _async/http2.py
     _async/http_proxy.py
     _async/interfaces.py
-    _async/socks_proxy.py
     _backends/__init__.py
-    _backends/anyio.py
     _backends/auto.py
     _backends/base.py
     _backends/mock.py
     _backends/sync.py
-    _backends/trio.py
     _exceptions.py
     _models.py
     _ssl.py
@@ -30,10 +26,8 @@ modules=(
     _sync/connection.py
     _sync/connection_pool.py
     _sync/http11.py
-    _sync/http2.py
     _sync/http_proxy.py
     _sync/interfaces.py
-    _sync/socks_proxy.py
     _synchronization.py
     _trace.py
     _types.py

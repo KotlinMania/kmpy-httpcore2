@@ -902,6 +902,8 @@ kotlin {
         val projectNsPath = projectNamespace.replace(".", "/")
         commonMain.dependencies {
             api("io.github.kotlinmania:kmpy-lang-bridge:0.1.0-SNAPSHOT")
+            api(libs.kmpy.h11)
+            api(libs.kmpy.truststore)
             api(libs.kotlinx.coroutines.core)
             commonMainDependencyBundle?.let { implementation(it) }
             commonMainApiDependencyBundle?.let { api(it) }

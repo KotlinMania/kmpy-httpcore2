@@ -13,6 +13,8 @@ kotlinxBenchmark = "0.5.0"
 androidxTestRunner = "1.7.0"
 
 rustLang = "0.3.0"
+kmpyH11 = "0.1.0-SNAPSHOT"
+kmpyTruststore = "0.1.0-SNAPSHOT"
 
 [plugins]
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "androidKmp" }
@@ -36,6 +38,8 @@ kotlinx-benchmark-runtime = { module = "org.jetbrains.kotlinx:kotlinx-benchmark-
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 
 rust-lang-kotlin = { module = "io.github.kotlinmania:rust-lang-kotlin", version.ref = "rustLang" }
+kmpy-h11 = { module = "io.github.kotlinmania:kmpy-h11", version.ref = "kmpyH11" }
+kmpy-truststore = { module = "io.github.kotlinmania:kmpy-truststore", version.ref = "kmpyTruststore" }
 
 [bundles]
 template-commonMain = [
