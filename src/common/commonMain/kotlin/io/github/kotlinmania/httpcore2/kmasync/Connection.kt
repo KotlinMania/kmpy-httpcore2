@@ -16,10 +16,10 @@ import io.github.kotlinmania.kmpy.lang.PyItertools
 import io.github.kotlinmania.kmpy.lang.PyLogger
 import io.github.kotlinmania.kmpy.lang.PyLogging
 import io.github.kotlinmania.kmpy.lang.PyRuntimeError
-import io.github.kotlinmania.kmpy.lang.PySslContext
-import io.github.kotlinmania.kmpy.lang.PySslObject
 import io.github.kotlinmania.kmpy.lang.pyBytesDecode
 import io.github.kotlinmania.kmpy.lang.pyTruth
+import io.github.kotlinmania.truststore.SSLContext
+import io.github.kotlinmania.truststore.TlsObject
 import kotlin.math.pow
 // 0s, 0.5s, 1s, 2s, 4s, etc.
 
@@ -44,7 +44,7 @@ fun exponentialBackoff(factor: Double): Iterator<Double> =
 
 class AsyncHTTPConnection(
     origin: Origin,
-    sslContext: PySslContext? = null,
+    sslContext: SSLContext? = null,
     keepaliveExpiry: Double? = null,
     http1: Boolean = true,
     http2: Boolean = false,
@@ -55,7 +55,7 @@ class AsyncHTTPConnection(
     socketOptions: List<Any>? = null,
 ) : AsyncConnectionInterface() {
     private val kmOrigin: Origin
-    private val kmSslContext: PySslContext?
+    private val kmSslContext: SSLContext?
     private val kmKeepaliveExpiry: Double?
     private val kmHttp1: Boolean
     private val kmHttp2: Boolean
@@ -98,7 +98,7 @@ class AsyncHTTPConnection(
                 try {
                     if (kmConnection == null) {
                         val stream: AsyncNetworkStream = kmConnect(request)
-                        val sslObject: PySslObject? = (stream.getExtraInfo("ssl_object") as? PySslObject)
+                        val sslObject: TlsObject? = (stream.getExtraInfo("ssl_object") as? TlsObject)
                         val http2Negotiated: Boolean = sslObject != null && sslObject.selectedAlpnProtocol() == "h2"
                         if (http2Negotiated || (kmHttp2 && !(kmHttp1))) {
                             throw UnsupportedOperationException("HTTP/2 is not enabled in kmpy-httpcore2")
@@ -177,7 +177,7 @@ class AsyncHTTPConnection(
                     }
                 }
                 if (listOf("https".encodeToByteArray(), "wss".encodeToByteArray()).any { it.contentEquals(kmOrigin.scheme) }) {
-                    val sslContext: PySslContext = (if (kmSslContext == null) defaultSslContext() else checkNotNull(kmSslContext))
+                    val sslContext: SSLContext = (if (kmSslContext == null) defaultSslContext() else checkNotNull(kmSslContext))
                     val alpnProtocols: List<String> = (if (kmHttp2) ((if (kmHttp1) listOf("h2", "http/1.1") else listOf("h2"))) else listOf("http/1.1"))
                     sslContext.setAlpnProtocols(alpnProtocols)
                     kwargs = mapOf<String, Any?>("ssl_context" to sslContext, "server_hostname" to (if (pyTruth(sniHostname)) (sniHostname as String) else pyBytesDecode(kmOrigin.host, encoding = "ascii")), "timeout" to timeout)
@@ -186,7 +186,7 @@ class AsyncHTTPConnection(
                         val trace = withMgr.aenter()
                         var withExited: Boolean = false
                         try {
-                            stream = stream.startTls(sslContext = (kwargs["ssl_context"] as PySslContext), serverHostname = (kwargs["server_hostname"] as String?), timeout = (kwargs["timeout"] as Double?))
+                            stream = stream.startTls(sslContext = (kwargs["ssl_context"] as SSLContext), serverHostname = (kwargs["server_hostname"] as String?), timeout = (kwargs["timeout"] as Double?))
                             trace.returnValue = stream
                         } catch (withExc: Throwable) {
                             withExited = true

@@ -21,14 +21,14 @@ import io.github.kotlinmania.kmpy.lang.PyBytesSet
 import io.github.kotlinmania.kmpy.lang.PyLogger
 import io.github.kotlinmania.kmpy.lang.PyLogging
 import io.github.kotlinmania.kmpy.lang.PyRuntimeError
-import io.github.kotlinmania.kmpy.lang.PySslContext
-import io.github.kotlinmania.kmpy.lang.PySslObject
 import io.github.kotlinmania.kmpy.lang.pyBytesDecode
 import io.github.kotlinmania.kmpy.lang.pyBytesFormat
 import io.github.kotlinmania.kmpy.lang.pyBytesLower
 import io.github.kotlinmania.kmpy.lang.pyBytesStartsWith
 import io.github.kotlinmania.kmpy.lang.pyStrFromBytes
 import io.github.kotlinmania.kmpy.lang.pyTruth
+import io.github.kotlinmania.truststore.SSLContext
+import io.github.kotlinmania.truststore.TlsObject
 
 private val httpProxyLogger: PyLogger = PyLogging.getLogger("httpcore2.proxy")
 
@@ -53,8 +53,8 @@ class AsyncHTTPProxy(
     proxyUrl: Any,
     proxyAuth: List<Any>? = null,
     proxyHeaders: Any? = null,
-    sslContext: PySslContext? = null,
-    proxySslContext: PySslContext? = null,
+    sslContext: SSLContext? = null,
+    proxySslContext: SSLContext? = null,
     maxConnections: Int? = 10,
     maxKeepaliveConnections: Int? = null,
     keepaliveExpiry: Double? = null,
@@ -67,7 +67,7 @@ class AsyncHTTPProxy(
     socketOptions: List<Any>? = null,
 ) : AsyncConnectionPool(sslContext = sslContext, maxConnections = maxConnections, maxKeepaliveConnections = maxKeepaliveConnections, keepaliveExpiry = keepaliveExpiry, http1 = http1, http2 = http2, networkBackend = networkBackend, retries = retries, localAddress = localAddress, uds = uds, socketOptions = socketOptions) {
     internal var kmProxyUrl: URL
-    internal var kmProxySslContext: PySslContext?
+    internal var kmProxySslContext: SSLContext?
     internal var kmProxyHeaders: List<List<ByteArray>>
 
     init {
@@ -115,7 +115,7 @@ class AsyncForwardHTTPConnection(
     uds: String? = null,
     networkBackend: AsyncNetworkBackend? = null,
     socketOptions: List<Any>? = null,
-    proxySslContext: PySslContext? = null,
+    proxySslContext: SSLContext? = null,
 ) : AsyncConnectionInterface() {
     private val kmConnection: AsyncHTTPConnection = AsyncHTTPConnection(origin = proxyOrigin, keepaliveExpiry = keepaliveExpiry, retries = retries, localAddress = localAddress, uds = uds, networkBackend = networkBackend, socketOptions = socketOptions, sslContext = proxySslContext)
     private val kmProxyOrigin: Origin = proxyOrigin
@@ -183,8 +183,8 @@ class AsyncForwardHTTPConnection(
 class AsyncTunnelHTTPConnection(
     proxyOrigin: Origin,
     remoteOrigin: Origin,
-    sslContext: PySslContext? = null,
-    proxySslContext: PySslContext? = null,
+    sslContext: SSLContext? = null,
+    proxySslContext: SSLContext? = null,
     proxyHeaders: List<List<ByteArray>>? = null,
     keepaliveExpiry: Double? = null,
     http1: Boolean = true,
@@ -198,8 +198,8 @@ class AsyncTunnelHTTPConnection(
     private var kmConnection: AsyncConnectionInterface
     private val kmProxyOrigin: Origin
     private val kmRemoteOrigin: Origin
-    private val kmSslContext: PySslContext?
-    private val kmProxySslContext: PySslContext?
+    private val kmSslContext: SSLContext?
+    private val kmProxySslContext: SSLContext?
     private val kmProxyHeaders: List<List<ByteArray>>
     private val kmKeepaliveExpiry: Double?
     private val kmHttp1: Boolean
@@ -256,7 +256,7 @@ class AsyncTunnelHTTPConnection(
                     }
                     var stream: Any? = connectResponse.extensions.getValue("network_stream")
                     // Upgrade the stream to SSL
-                    val sslContext: PySslContext = (if (kmSslContext == null) defaultSslContext() else checkNotNull(kmSslContext))
+                    val sslContext: SSLContext = (if (kmSslContext == null) defaultSslContext() else checkNotNull(kmSslContext))
                     val alpnProtocols: List<String> = (if (kmHttp2) ((if (kmHttp1) listOf("h2", "http/1.1") else listOf("h2"))) else listOf("http/1.1"))
                     sslContext.setAlpnProtocols(alpnProtocols)
                     val serverHostname: String = (if (pyTruth(request.extensions["sni_hostname"])) (request.extensions["sni_hostname"] as String) else pyBytesDecode(kmRemoteOrigin.host, encoding = "ascii"))
@@ -266,7 +266,7 @@ class AsyncTunnelHTTPConnection(
                         val trace = withMgr.aenter()
                         var withExited: Boolean = false
                         try {
-                            stream = (stream as AsyncNetworkStream).startTls(sslContext = (kwargs["ssl_context"] as PySslContext), serverHostname = (kwargs["server_hostname"] as String?), timeout = (kwargs["timeout"] as Double?))
+                            stream = (stream as AsyncNetworkStream).startTls(sslContext = (kwargs["ssl_context"] as SSLContext), serverHostname = (kwargs["server_hostname"] as String?), timeout = (kwargs["timeout"] as Double?))
                             trace.returnValue = stream
                         } catch (withExc: Throwable) {
                             withExited = true
@@ -279,7 +279,7 @@ class AsyncTunnelHTTPConnection(
                         }
                     }
                     // Determine if we should be using HTTP/1.1 or HTTP/2
-                    val sslObject: PySslObject? = ((stream as AsyncNetworkStream).getExtraInfo("ssl_object") as? PySslObject)
+                    val sslObject: TlsObject? = ((stream as AsyncNetworkStream).getExtraInfo("ssl_object") as? TlsObject)
                     val http2Negotiated: Boolean = sslObject != null && sslObject.selectedAlpnProtocol() == "h2"
                     // Create the HTTP/1.1 or HTTP/2 connection
                     if (http2Negotiated || (kmHttp2 && !(kmHttp1))) {

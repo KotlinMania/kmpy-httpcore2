@@ -12,19 +12,20 @@ import io.github.kotlinmania.httpcore2.WriteError
 import io.github.kotlinmania.httpcore2.WriteTimeout
 import io.github.kotlinmania.httpcore2.isSocketReadable
 import io.github.kotlinmania.httpcore2.mapExceptions
-import io.github.kotlinmania.kmpy.lang.PyMemoryBIO
 import io.github.kotlinmania.kmpy.lang.PyOSError
 import io.github.kotlinmania.kmpy.lang.PyRuntimeError
 import io.github.kotlinmania.kmpy.lang.PySocket
 import io.github.kotlinmania.kmpy.lang.PySocketModule
-import io.github.kotlinmania.kmpy.lang.PySsl
-import io.github.kotlinmania.kmpy.lang.PySslContext
-import io.github.kotlinmania.kmpy.lang.PySslError
-import io.github.kotlinmania.kmpy.lang.PySslObject
-import io.github.kotlinmania.kmpy.lang.PySslSocket
 import io.github.kotlinmania.kmpy.lang.PySys
 import io.github.kotlinmania.kmpy.lang.PyTimeoutError
 import io.github.kotlinmania.kmpy.lang.pyUse
+import io.github.kotlinmania.opensslsys.SSL_ERROR_WANT_READ
+import io.github.kotlinmania.opensslsys.SSL_ERROR_WANT_WRITE
+import io.github.kotlinmania.truststore.MemoryBIO
+import io.github.kotlinmania.truststore.SSLContext
+import io.github.kotlinmania.truststore.SslError
+import io.github.kotlinmania.truststore.TlsObject
+import io.github.kotlinmania.truststore.TlsSocket
 // pragma: no cover
 
 /**
@@ -35,20 +36,20 @@ import io.github.kotlinmania.kmpy.lang.pyUse
  */
 open class TLSinTLSStream(
     sock: PySocket,
-    sslContext: PySslContext,
+    sslContext: SSLContext,
     serverHostname: String? = null,
     timeout: Double? = null,
 ) : NetworkStream() {
     private val kmSock: PySocket
-    private val kmIncoming: PyMemoryBIO
-    private val kmOutgoing: PyMemoryBIO
-    var sslObj: PySslObject
+    private val kmIncoming: MemoryBIO
+    private val kmOutgoing: MemoryBIO
+    var sslObj: TlsObject
 
     init {
         // Defined in RFC 8449
         kmSock = sock
-        kmIncoming = PyMemoryBIO()
-        kmOutgoing = PyMemoryBIO()
+        kmIncoming = MemoryBIO()
+        kmOutgoing = MemoryBIO()
         sslObj = sslContext.wrapBio(incoming = kmIncoming, outgoing = kmOutgoing, serverHostname = serverHostname)
         kmSock.settimeout(timeout)
         kmPerformIo {
@@ -61,14 +62,20 @@ open class TLSinTLSStream(
     private fun kmPerformIo(func: () -> Any?): Any? {
         var ret: Any? = null
         while (true) {
-            var errno: Any? = null
+            var sslErrorCode: Int? = null
             try {
                 ret = func()
-            } catch (e: PySslError) {
-                errno = e.errno
+            } catch (e: SslError) {
+                if (e.errorCode != SSL_ERROR_WANT_READ && e.errorCode != SSL_ERROR_WANT_WRITE) {
+                    throw e
+                }
+                sslErrorCode = e.errorCode
             }
-            kmSock.sendall(kmOutgoing.read())
-            if (errno == PySsl.SSL_ERROR_WANT_READ) {
+            val pendingOut = kmOutgoing.read()
+            if (pendingOut.isNotEmpty()) {
+                kmSock.sendall(pendingOut)
+            }
+            if (sslErrorCode == SSL_ERROR_WANT_READ) {
                 val buf: ByteArray = kmSock.recv(TLS_RECORD_SIZE)
                 if (buf.isNotEmpty()) {
                     kmIncoming.write(buf)
@@ -76,7 +83,7 @@ open class TLSinTLSStream(
                     kmIncoming.writeEof()
                 }
             }
-            if (errno == null) {
+            if (sslErrorCode == null) {
                 return ret
             }
         }
@@ -110,7 +117,7 @@ open class TLSinTLSStream(
     // py name: start_tls
     // py parameter: ssl_context -> sslContext
     // py parameter: server_hostname -> serverHostname
-    override fun startTls(sslContext: PySslContext, serverHostname: String?, timeout: Double?): NetworkStream = throw NotImplementedError()
+    override fun startTls(sslContext: SSLContext, serverHostname: String?, timeout: Double?): NetworkStream = throw NotImplementedError()
 
     // py name: get_extra_info
     override fun getExtraInfo(info: String): Any? {
@@ -183,14 +190,14 @@ class SyncStream(
     // py name: start_tls
     // py parameter: ssl_context -> sslContext
     // py parameter: server_hostname -> serverHostname
-    override fun startTls(sslContext: PySslContext, serverHostname: String?, timeout: Double?): NetworkStream {
+    override fun startTls(sslContext: SSLContext, serverHostname: String?, timeout: Double?): NetworkStream {
         val excMap: ExceptionMapping = mapOf<Any, Any>(PyTimeoutError::class to ConnectTimeout::class, PyOSError::class to ConnectError::class)
 
         @Suppress("LateinitUsage")
-        lateinit var sock: PySslSocket
+        lateinit var sock: TlsSocket
         mapExceptions(excMap).pyUse { _ ->
             try {
-                if (kmSock is PySslSocket) { // pragma: no cover
+                if (kmSock is TlsSocket) { // pragma: no cover
                     // If the underlying socket has already been upgraded
                     // to the TLS layer (i.e. is an instance of SSLSocket),
                     // we need some additional smarts to support TLS-in-TLS.
@@ -210,7 +217,7 @@ class SyncStream(
 
     // py name: get_extra_info
     override fun getExtraInfo(info: String): Any? {
-        if (info == "ssl_object" && kmSock is PySslSocket) {
+        if (info == "ssl_object" && kmSock is TlsSocket) {
             return kmSock.sslobj // type: ignore
         }
         if (info == "client_addr") {

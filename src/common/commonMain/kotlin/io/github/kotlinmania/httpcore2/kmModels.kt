@@ -8,7 +8,6 @@ import io.github.kotlinmania.kmpy.lang.PyBytesSet
 import io.github.kotlinmania.kmpy.lang.PyDynamicAttrs
 import io.github.kotlinmania.kmpy.lang.PyParsedUrlBytes
 import io.github.kotlinmania.kmpy.lang.PyRuntimeError
-import io.github.kotlinmania.kmpy.lang.PySslContext
 import io.github.kotlinmania.kmpy.lang.PyUnicodeEncodeError
 import io.github.kotlinmania.kmpy.lang.PyUrl
 import io.github.kotlinmania.kmpy.lang.pyAsyncUse
@@ -18,6 +17,7 @@ import io.github.kotlinmania.kmpy.lang.pyBytesJoin
 import io.github.kotlinmania.kmpy.lang.pyBytesLower
 import io.github.kotlinmania.kmpy.lang.pyRepr
 import io.github.kotlinmania.kmpy.lang.pyTruth
+import io.github.kotlinmania.truststore.SSLContext
 // Functions for typechecking...
 
 /**
@@ -476,11 +476,11 @@ class Proxy(
     url: Any,
     auth: List<Any>? = null,
     headers: Any? = null,
-    sslContext: PySslContext? = null,
+    sslContext: SSLContext? = null,
 ) {
     var url: URL
     var headers: List<List<ByteArray>>
-    var sslContext: PySslContext?
+    var sslContext: SSLContext?
     var auth: List<ByteArray>? = null
 
     init {

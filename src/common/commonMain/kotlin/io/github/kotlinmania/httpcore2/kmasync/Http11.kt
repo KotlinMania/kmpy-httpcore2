@@ -28,7 +28,6 @@ import io.github.kotlinmania.kmpy.lang.PyDynamicAttrs
 import io.github.kotlinmania.kmpy.lang.PyLogger
 import io.github.kotlinmania.kmpy.lang.PyLogging
 import io.github.kotlinmania.kmpy.lang.PyRuntimeError
-import io.github.kotlinmania.kmpy.lang.PySslContext
 import io.github.kotlinmania.kmpy.lang.PyTime
 import io.github.kotlinmania.kmpy.lang.PyValueEnum
 import io.github.kotlinmania.kmpy.lang.pyAsyncUse
@@ -36,6 +35,7 @@ import io.github.kotlinmania.kmpy.lang.pyRepr
 import io.github.kotlinmania.kmpy.lang.pyToDouble
 import io.github.kotlinmania.kmpy.lang.pyTruth
 import io.github.kotlinmania.kmpy.lang.pyUse
+import io.github.kotlinmania.truststore.SSLContext
 import io.github.kotlinmania.h11.LocalProtocolError as H11LocalProtocolError
 import io.github.kotlinmania.h11.RemoteProtocolError as H11RemoteProtocolError
 
@@ -620,7 +620,7 @@ class AsyncHTTP11UpgradeStream(
     // py name: start_tls
     // py parameter: ssl_context -> sslContext
     // py parameter: server_hostname -> serverHostname
-    override suspend fun startTls(sslContext: PySslContext, serverHostname: String?, timeout: Double?): AsyncNetworkStream = kmStream.startTls(sslContext, serverHostname, timeout)
+    override suspend fun startTls(sslContext: SSLContext, serverHostname: String?, timeout: Double?): AsyncNetworkStream = kmStream.startTls(sslContext, serverHostname, timeout)
 
     // py name: get_extra_info
     override fun getExtraInfo(info: String): Any? = kmStream.getExtraInfo(info)

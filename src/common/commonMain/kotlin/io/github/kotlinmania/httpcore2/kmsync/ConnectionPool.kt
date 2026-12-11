@@ -15,8 +15,8 @@ import io.github.kotlinmania.httpcore2.UnsupportedProtocol
 import io.github.kotlinmania.httpcore2.kmbackends.NetworkBackend
 import io.github.kotlinmania.httpcore2.kmbackends.SyncBackend
 import io.github.kotlinmania.kmpy.lang.PyDynamicAttrs
-import io.github.kotlinmania.kmpy.lang.PySslContext
 import io.github.kotlinmania.kmpy.lang.pyBytesDecode
+import io.github.kotlinmania.truststore.SSLContext
 
 class PoolRequest(
     request: Request,
@@ -61,7 +61,7 @@ class PoolRequest(
  * A connection pool for making HTTP requests.
  */
 open class ConnectionPool(
-    sslContext: PySslContext? = null,
+    sslContext: SSLContext? = null,
     proxy: Proxy? = null,
     maxConnections: Int? = 10,
     maxKeepaliveConnections: Int? = null,
@@ -75,7 +75,7 @@ open class ConnectionPool(
     socketOptions: List<Any>? = null,
 ) : RequestInterface(),
     PyDynamicAttrs {
-    internal var kmSslContext: PySslContext?
+    internal var kmSslContext: SSLContext?
     internal var kmProxy: Proxy?
     internal var kmMaxConnections: Int
     internal var kmMaxKeepaliveConnections: Int
